@@ -45,8 +45,8 @@ Ce dépôt est aussi un portfolio de la démarche. Les documents sont ajoutés a
 | Étape | Contenu | Livrables | Statut |
 |---|---|---|---|
 | 1. Données | Export de mes adresses Mapstr et examen de son contenu | Export dans `data/` (non publié) | À venir |
-| 2. Prototype Lovable | Maquette interactive avec de fausses données | Prototype Lovable | À venir |
-| 3. Rapatriement | Récupération du prototype dans ce dépôt | `docs/prototype/` | À venir |
+| 2. Prototype Lovable | Maquette interactive avec de fausses données | Prototype Lovable | Terminé |
+| 3. Rapatriement | Récupération du prototype dans ce dépôt | Code dans `src/` | Terminé |
 | 4. Construction | Développement du vrai produit avec Claude Code, un morceau à la fois | Code dans `src/` | À venir |
 | 5. Usage et bilan | Usage réel, résultats, rétrospective | `docs/results.md`, `docs/retro.md` | À venir |
 
@@ -62,11 +62,24 @@ simple-detour/
 
 ## Stack technique
 
-À définir avant l'étape 4 (construction), en fonction des API d'itinéraires à pied disponibles gratuitement et de leurs conditions d'utilisation.
+- **Interface** : React, TypeScript, TanStack Start, Tailwind CSS
+- **Carte** : Leaflet et OpenStreetMap
+- **Outils** : Vite, Vitest, npm
+
+L'API d'itinéraires à pied reste à choisir, en fonction des offres gratuites et de leurs conditions d'utilisation.
 
 ## Lancer le projet
 
-Pas encore disponible : le projet est en cours de construction. Cette section sera complétée au fil de l'étape 4.
+Il faut [Node.js](https://nodejs.org) et npm.
+
+```sh
+npm install
+npm run dev
+```
+
+Puis ouvrir http://localhost:8080. Pour lancer les tests : `npm test`.
+
+Pour l'instant, l'application affiche des données fictives : un seul trajet et huit lieux inventés. Le calcul réel des détours arrive à l'étape 4.
 
 ## Auteur
 

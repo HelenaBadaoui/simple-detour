@@ -25,3 +25,15 @@ Chaque décision est notée au même format : décision, options écartées, pou
 - **Décision** : prototyper tout de suite, avec une organisation en 5 étapes (données, prototype Lovable, rapatriement, construction, usage et bilan).
 - **Options écartées** : finir découverte et PRD avant de prototyper.
 - **Pourquoi** : apprendre plus vite en manipulant un écran.
+
+## 25/12/2026 : repartir du code Lovable
+
+- **Décision** : repartir du code Lovable.
+- **Options écartées** : tout recoder.
+- **Pourquoi** : l'écran me convient, je me concentre sur le calcul.
+
+## 25/12/2026 : afficher le chemin du lieu choisi sur une carte
+
+- **Décision** : afficher sur une carte le chemin du lieu choisi.
+- **Options écartées** : une liste seule.
+- **Pourquoi** : voir le détour aide à choisir.

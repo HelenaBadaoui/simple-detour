@@ -1,56 +1,37 @@
-import { ADRESSES, TRAJET, type Adresse, type Lieu, type Point } from "@/data/trajet";
+import type { Point } from "@/data/trajet";
 import type { LieuEnregistre } from "@/lib/lieux-mapstr";
 
-/** Minuscules, sans accents ni espaces superflus, pour comparer ce qui est saisi. */
-export function normaliser(texte: string): string {
-  return texte
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
+export type Adresse = { id: string; nom: string; precision: string; position: Point };
 
-export function trouverAdresse(texte: string): Adresse | undefined {
-  const cherche = normaliser(texte);
-  if (!cherche) return undefined;
-  return ADRESSES.find((adresse) => normaliser(adresse.nom) === cherche);
-}
+export type Trajet = { depart: Adresse; arrivee: Adresse };
 
-export function suggererAdresses(texte: string): Adresse[] {
-  const cherche = normaliser(texte);
-  if (!cherche) return ADRESSES;
-  return ADRESSES.filter((adresse) => {
-    const nom = normaliser(adresse.nom);
-    return nom !== cherche && (nom.includes(cherche) || normaliser(adresse.precision).includes(cherche));
-  });
-}
+export type Lieu = LieuEnregistre & {
+  /** Minutes de marche ajoutées au trajet direct. */
+  detourMin: number;
+  /** Minutes de marche départ → lieu → arrivée. */
+  totalMin: number;
+};
 
-export type Recherche =
-  | { ok: true; depart: Adresse; arrivee: Adresse; inverse: boolean }
-  | { ok: false; message: string };
+export type Recherche = ({ ok: true } & Trajet) | { ok: false; message: string };
 
-export function resoudreRecherche(departTexte: string, arriveeTexte: string): Recherche {
-  const depart = trouverAdresse(departTexte);
-  const arrivee = trouverAdresse(arriveeTexte);
+export function resoudreRecherche(depart: Adresse | null, arrivee: Adresse | null): Recherche {
   if (!depart || !arrivee) {
     return { ok: false, message: "Choisissez un départ et une arrivée parmi les suggestions." };
   }
-  if (depart.id === arrivee.id) {
+  if (distance(depart.position, arrivee.position) < 1) {
     return { ok: false, message: "Le départ et l'arrivée sont identiques." };
   }
-  const direct = depart.id === TRAJET.departId && arrivee.id === TRAJET.arriveeId;
-  const inverse = depart.id === TRAJET.arriveeId && arrivee.id === TRAJET.departId;
-  if (!direct && !inverse) {
-    return {
-      ok: false,
-      message: "Ce prototype ne connaît que le trajet République → Jardin du Luxembourg.",
-    };
-  }
-  return { ok: true, depart, arrivee, inverse };
+  return { ok: true, depart, arrivee };
 }
 
 /** Au-delà, un lieu n'est plus « en chemin » et n'est pas affiché. */
 export const DETOUR_MAX_MIN = 15;
+
+/**
+ * Minutes de marche par kilomètre à vol d'oiseau, pour la présélection seulement. Calé sur un
+ * temps réel de Geoapify : République → Jardin du Luxembourg, 55 min pour 3,05 km.
+ */
+const MINUTES_PAR_KM = 18;
 
 /** Distance à vol d'oiseau, en mètres. */
 function distance([latA, lonA]: Point, [latB, lonB]: Point): number {
@@ -62,20 +43,43 @@ function distance([latA, lonA]: Point, [latB, lonB]: Point): number {
 }
 
 /**
- * Estimation provisoire, à vol d'oiseau, au rythme du trajet direct (sa durée rapportée à sa
- * distance). À remplacer par les temps de marche d'une API d'itinéraires.
+ * Lieux assez proches du trajet pour mériter un vrai calcul, du plus proche au plus éloigné.
+ * Tri à vol d'oiseau : il choisit quoi demander à Geoapify, ses minutes ne sont pas affichées.
  */
-export function estimerDetours(lieux: LieuEnregistre[]): Lieu[] {
-  const depart = TRAJET.trace[0];
-  const arrivee = TRAJET.trace[TRAJET.trace.length - 1];
-  if (!depart || !arrivee) return [];
+export function preselectionner(lieux: LieuEnregistre[], trajet: Trajet): LieuEnregistre[] {
+  const depart = trajet.depart.position;
+  const arrivee = trajet.arrivee.position;
   const direct = distance(depart, arrivee);
-  return lieux.flatMap((lieu) => {
-    const ajout = distance(depart, lieu.position) + distance(lieu.position, arrivee) - direct;
-    const detourMin = Math.round((ajout / direct) * TRAJET.dureeMin);
-    if (detourMin > DETOUR_MAX_MIN) return [];
-    return [{ ...lieu, detourMin, trace: [depart, lieu.position, arrivee] }];
-  });
+  return lieux
+    .map((lieu) => ({
+      lieu,
+      ajout: distance(depart, lieu.position) + distance(lieu.position, arrivee) - direct,
+    }))
+    .filter(({ ajout }) => (ajout / 1000) * MINUTES_PAR_KM <= DETOUR_MAX_MIN)
+    .sort((a, b) => a.ajout - b.ajout)
+    .map(({ lieu }) => lieu);
+}
+
+/**
+ * Lieux à afficher d'après les vrais temps de marche (en secondes, dans l'ordre des lieux),
+ * du plus petit au plus grand détour.
+ */
+export function classerParDetour(
+  lieux: LieuEnregistre[],
+  temps: { direct: number; parLieu: (number | null)[] },
+): Lieu[] {
+  const directMin = Math.round(temps.direct / 60);
+  return lieux
+    .flatMap((lieu, index) => {
+      const total = temps.parLieu[index];
+      return total == null ? [] : [{ lieu, detour: Math.max(0, total - temps.direct) }];
+    })
+    .sort((a, b) => a.detour - b.detour)
+    .map(({ lieu, detour }) => {
+      const detourMin = Math.round(detour / 60);
+      return { ...lieu, detourMin, totalMin: directMin + detourMin };
+    })
+    .filter(({ detourMin }) => detourMin <= DETOUR_MAX_MIN);
 }
 
 /** Tous les tags présents, du plus utilisé au moins utilisé. */
@@ -84,7 +88,9 @@ export function listerTags(lieux: { tags: string[] }[]): string[] {
   for (const tag of lieux.flatMap((lieu) => lieu.tags)) {
     nombres.set(tag, (nombres.get(tag) ?? 0) + 1);
   }
-  return [...nombres].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "fr")).map(([tag]) => tag);
+  return [...nombres]
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "fr"))
+    .map(([tag]) => tag);
 }
 
 /** Lit les tags choisis depuis l'adresse de la page (« Café,Boutique »). */
@@ -94,12 +100,7 @@ export function lireTags(param: string | undefined, connus: string[]): string[] 
   return connus.filter((tag) => demandes.includes(tag));
 }
 
-/**
- * Lieux à afficher : ceux qui portent tous les tags choisis (tous les lieux si aucun tag),
- * toujours du plus petit au plus grand détour.
- */
-export function lieuxPourFiltre(lieux: Lieu[], tags: string[]): Lieu[] {
-  return lieux
-    .filter((lieu) => tags.every((tag) => lieu.tags.includes(tag)))
-    .sort((a, b) => a.detourMin - b.detourMin);
+/** Lieux qui portent tous les tags choisis (tous les lieux si aucun tag). */
+export function filtrerParTags<T extends { tags: string[] }>(lieux: T[], tags: string[]): T[] {
+  return lieux.filter((lieu) => tags.every((tag) => lieu.tags.includes(tag)));
 }

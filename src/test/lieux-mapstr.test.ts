@@ -3,13 +3,24 @@ import { estEnEurope, lireExportMapstr } from "@/lib/lieux-mapstr";
 
 const lieu = (name: string, coordinates: number[]) => ({
   geometry: { type: "Point", coordinates },
-  properties: { name, address: "1 rue Exemple ", userComment: "privé", tags: [{ name: "Café", color: "#000" }] },
+  properties: {
+    name,
+    address: "1 rue Exemple ",
+    userComment: "privé",
+    tags: [{ name: "Café", color: "#000" }],
+  },
 });
 
 describe("export Mapstr", () => {
   it("remet les coordonnées dans l'ordre et laisse les commentaires de côté", () => {
     expect(lireExportMapstr({ features: [lieu("Paris ", [2.35, 48.85])] })).toEqual([
-      { id: "mapstr-0", nom: "Paris", adresse: "1 rue Exemple", tags: ["Café"], position: [48.85, 2.35] },
+      {
+        id: "mapstr-0",
+        nom: "Paris",
+        adresse: "1 rue Exemple",
+        tags: ["Café"],
+        position: [48.85, 2.35],
+      },
     ]);
   });
 

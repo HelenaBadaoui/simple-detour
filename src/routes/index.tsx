@@ -1,21 +1,26 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useMemo, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpDown, Check, MapPin, Search } from "lucide-react";
 import { z } from "zod";
 
-import { ChampAdresse } from "@/components/ChampAdresse";
+import { ChampAdresse, type Saisie } from "@/components/ChampAdresse";
 import type { Repere } from "@/components/CarteTrajet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ADRESSES, LIEUX, TRAJET, type Adresse, type Lieu } from "@/data/trajet";
+import { EXEMPLE, LIEUX } from "@/data/trajet";
 import { chargerLieux } from "@/lib/charger-lieux";
 import {
-  estimerDetours,
-  lieuxPourFiltre,
+  classerParDetour,
+  filtrerParTags,
   lireTags,
   listerTags,
+  preselectionner,
   resoudreRecherche,
+  type Lieu,
+  type Trajet,
 } from "@/lib/detours";
+import { calculerTemps, LIEUX_MAX, tracerChemin } from "@/lib/temps-de-marche";
 import { cn } from "@/lib/utils";
 
 const CarteTrajet = lazy(() => import("@/components/CarteTrajet"));
@@ -43,46 +48,83 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Trajet = { depart: Adresse; arrivee: Adresse; inverse: boolean };
+const VIDE: Saisie = { texte: "", adresse: null };
 
-const TEMPS_DE_CHARGEMENT = 900;
+/** Les temps de marche ne changent pas : une réponse obtenue reste valable. */
+const REGLAGES = { staleTime: Infinity, retry: false, refetchOnWindowFocus: false } as const;
+
+/** Transforme un échec annoncé par le serveur en erreur, pour que useQuery la signale. */
+function reussi<T extends { ok: true }>(reponse: T | { ok: false; message: string }): T {
+  if (!reponse.ok) throw new Error(reponse.message);
+  return reponse as T;
+}
 
 /** Nombre de tags affichés avant « Tous les tags ». */
 const TAGS_VISIBLES = 10;
-
-function nomDe(id: string): string {
-  return ADRESSES.find((adresse) => adresse.id === id)?.nom ?? "";
-}
 
 function Index() {
   const { tags: tagsParam, lieu: lieuParam } = Route.useSearch();
   const navigate = Route.useNavigate();
   const enregistres = Route.useLoaderData();
 
-  const [depart, setDepart] = useState("");
-  const [arrivee, setArrivee] = useState("");
+  const [depart, setDepart] = useState<Saisie>(VIDE);
+  const [arrivee, setArrivee] = useState<Saisie>(VIDE);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [chargement, setChargement] = useState(false);
   const [trajet, setTrajet] = useState<Trajet | null>(null);
   const [tousLesTags, setTousLesTags] = useState(false);
-  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
-      if (minuterie.current) clearTimeout(minuterie.current);
-    },
-    [],
-  );
-
-  const enChemin = useMemo(() => (enregistres ? estimerDetours(enregistres) : LIEUX), [enregistres]);
   const tagsConnus = useMemo(() => listerTags(enregistres ?? LIEUX), [enregistres]);
   const tags = useMemo(() => lireTags(tagsParam, tagsConnus), [tagsParam, tagsConnus]);
-  const lieux = useMemo(() => lieuxPourFiltre(enChemin, tags), [enChemin, tags]);
+
+  const enChemin = useMemo(
+    () => (trajet ? preselectionner(enregistres ?? LIEUX, trajet) : []),
+    [enregistres, trajet],
+  );
+  const correspondants = useMemo(() => filtrerParTags(enChemin, tags), [enChemin, tags]);
+  const candidats = useMemo(() => correspondants.slice(0, LIEUX_MAX), [correspondants]);
+
+  const points = trajet && { depart: trajet.depart.position, arrivee: trajet.arrivee.position };
+  const direct = useQuery({
+    ...REGLAGES,
+    queryKey: ["direct", points],
+    enabled: points !== null,
+    queryFn: async () => reussi(await calculerTemps({ data: { ...points!, lieux: [] } })),
+  });
+  const temps = useQuery({
+    ...REGLAGES,
+    queryKey: ["temps", points, candidats.map((lieu) => lieu.id)],
+    enabled: direct.isSuccess && candidats.length > 0,
+    queryFn: async () =>
+      reussi(
+        await calculerTemps({
+          data: { ...points!, lieux: candidats.map((lieu) => lieu.position) },
+        }),
+      ),
+  });
+  const lieux = useMemo(
+    () => (temps.data ? classerParDetour(candidats, temps.data) : []),
+    [candidats, temps.data],
+  );
   const tagsAffiches = tagsConnus.filter(
     (tag, index) => tousLesTags || index < TAGS_VISIBLES || tags.includes(tag),
   );
-  const resultat = trajet && !chargement ? trajet : null;
+  const chargement = trajet !== null && direct.isPending;
+  const resultat = trajet && direct.data ? trajet : null;
+  const directMin = Math.round((direct.data?.direct ?? 0) / 60);
   const selection = resultat ? lieux.find((lieu) => lieu.id === lieuParam) : undefined;
+
+  const etapes = trajet && [
+    trajet.depart.position,
+    ...(selection ? [selection.position] : []),
+    trajet.arrivee.position,
+  ];
+  const chemin = useQuery({
+    ...REGLAGES,
+    queryKey: ["chemin", etapes],
+    enabled: resultat !== null,
+    queryFn: async () => reussi(await tracerChemin({ data: { points: etapes! } })),
+  });
+  const trace = chemin.data?.trace ?? null;
 
   function choisirLieu(id: string | undefined) {
     void navigate({
@@ -95,7 +137,7 @@ function Index() {
 
   function basculerTag(id: string) {
     const suivants = tags.includes(id) ? tags.filter((tag) => tag !== id) : [...tags, id];
-    const encoreVisible = lieuxPourFiltre(enChemin, suivants).some((lieu) => lieu.id === lieuParam);
+    const encoreVisible = filtrerParTags(enChemin, suivants).some((lieu) => lieu.id === lieuParam);
     void navigate({
       to: ".",
       search: (prev) => ({
@@ -108,23 +150,16 @@ function Index() {
     });
   }
 
-  function chercher(departTexte: string, arriveeTexte: string) {
-    if (minuterie.current) clearTimeout(minuterie.current);
-    const recherche = resoudreRecherche(departTexte, arriveeTexte);
+  function chercher(saisieDepart: Saisie, saisieArrivee: Saisie) {
+    const recherche = resoudreRecherche(saisieDepart.adresse, saisieArrivee.adresse);
     if (!recherche.ok) {
       setErreur(recherche.message);
-      setChargement(false);
       return;
     }
     setErreur(null);
-    setDepart(recherche.depart.nom);
-    setArrivee(recherche.arrivee.nom);
-    setChargement(true);
     choisirLieu(undefined);
-    minuterie.current = setTimeout(() => {
-      setTrajet({ depart: recherche.depart, arrivee: recherche.arrivee, inverse: recherche.inverse });
-      setChargement(false);
-    }, TEMPS_DE_CHARGEMENT);
+    setTrajet({ depart: recherche.depart, arrivee: recherche.arrivee });
+    if (direct.isError) void direct.refetch();
   }
 
   function envoyer(event: FormEvent) {
@@ -136,30 +171,31 @@ function Index() {
     setDepart(arrivee);
     setArrivee(depart);
     setErreur(null);
-    if (trajet) chercher(arrivee, depart);
+    if (trajet && depart.adresse && arrivee.adresse) chercher(arrivee, depart);
   }
 
   function essayer() {
-    chercher(nomDe(TRAJET.departId), nomDe(TRAJET.arriveeId));
+    const saisieDepart = { texte: EXEMPLE.depart.nom, adresse: EXEMPLE.depart };
+    const saisieArrivee = { texte: EXEMPLE.arrivee.nom, adresse: EXEMPLE.arrivee };
+    setDepart(saisieDepart);
+    setArrivee(saisieArrivee);
+    chercher(saisieDepart, saisieArrivee);
   }
 
   // Ce que la carte affiche : un seul chemin à la fois.
   const carte = useMemo(() => {
     if (!resultat) return { depart: null, arrivee: null, trace: null, etape: null };
-    const debut = TRAJET.trace[0];
-    const fin = TRAJET.trace[TRAJET.trace.length - 1];
-    if (!debut || !fin) return { depart: null, arrivee: null, trace: null, etape: null };
-    const trace = selection ? selection.trace : TRAJET.trace;
+    const { depart, arrivee } = resultat;
     const etape: Repere | null = selection
       ? { nom: selection.nom, position: selection.position }
       : null;
     return {
-      depart: { nom: resultat.depart.nom, position: resultat.inverse ? fin : debut },
-      arrivee: { nom: resultat.arrivee.nom, position: resultat.inverse ? debut : fin },
-      trace: resultat.inverse ? [...trace].reverse() : trace,
+      depart: { nom: depart.nom, position: depart.position },
+      arrivee: { nom: arrivee.nom, position: arrivee.position },
+      trace,
       etape,
     };
-  }, [resultat, selection]);
+  }, [resultat, selection, trace]);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-16">
@@ -176,7 +212,13 @@ function Index() {
         <div className="relative rounded-2xl border border-border bg-card shadow-soft">
           <ChampAdresse id="depart" label="Départ" lettre="A" value={depart} onChange={setDepart} />
           <div className="ml-13 mr-14 border-t border-border" />
-          <ChampAdresse id="arrivee" label="Arrivée" lettre="B" value={arrivee} onChange={setArrivee} />
+          <ChampAdresse
+            id="arrivee"
+            label="Arrivée"
+            lettre="B"
+            value={arrivee}
+            onChange={setArrivee}
+          />
           <Button
             type="button"
             variant="outline"
@@ -216,10 +258,10 @@ function Index() {
                 <>
                   <p className="flex items-baseline gap-2">
                     <span className="font-display text-xl font-semibold text-primary">
-                      ≈ +{selection.detourMin} min
+                      +{selection.detourMin} min
                     </span>
                     <span className="text-sm font-medium text-foreground">
-                      {TRAJET.dureeMin + selection.detourMin} min au total
+                      {selection.totalMin} min au total
                     </span>
                   </p>
                   <p className="truncate text-sm text-muted-foreground">via {selection.nom}</p>
@@ -227,10 +269,16 @@ function Index() {
               ) : (
                 <p className="flex items-baseline gap-2">
                   <span className="font-display text-xl font-semibold text-foreground">
-                    {TRAJET.dureeMin} min
+                    {directMin} min
                   </span>
                   <span className="text-sm text-muted-foreground">Trajet direct</span>
                 </p>
+              )}
+              {chemin.isPending && (
+                <p className="text-sm text-muted-foreground">Tracé du chemin…</p>
+              )}
+              {chemin.isError && (
+                <p className="text-sm text-destructive">Le chemin n'a pas pu être tracé.</p>
               )}
             </div>
           )}
@@ -263,7 +311,9 @@ function Index() {
               Vos adresses en chemin
             </h2>
             <p className="shrink-0 text-sm text-muted-foreground">
-              {lieux.length} {lieux.length > 1 ? "lieux" : "lieu"}
+              {temps.isFetching
+                ? "Calcul…"
+                : `${lieux.length} ${lieux.length > 1 ? "lieux" : "lieu"}`}
             </p>
           </div>
 
@@ -300,11 +350,34 @@ function Index() {
             )}
           </div>
 
-          {lieux.length === 0 ? (
+          {correspondants.length > LIEUX_MAX && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Temps calculés pour les {LIEUX_MAX} lieux les plus proches du trajet, sur{" "}
+              {correspondants.length}. Choisissez un tag pour en voir d'autres.
+            </p>
+          )}
+
+          {temps.isFetching ? (
+            <div
+              aria-busy="true"
+              aria-label="Calcul des temps de marche"
+              className="mt-5 space-y-3"
+            >
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} className="h-24 w-full rounded-2xl" />
+              ))}
+            </div>
+          ) : temps.isError ? (
+            <Echec message={temps.error.message} onReessayer={() => void temps.refetch()} />
+          ) : lieux.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
-              <p className="font-medium text-foreground">Aucun lieu pour ce filtre</p>
+              <p className="font-medium text-foreground">
+                {tags.length > 0 ? "Aucun lieu pour ce filtre" : "Aucune adresse sur ce trajet"}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Essayez un autre tag pour voir d'autres adresses.
+                {tags.length > 0
+                  ? "Essayez un autre tag pour voir d'autres adresses."
+                  : "Aucune de vos adresses n'est assez proche de ce chemin."}
               </p>
             </div>
           ) : (
@@ -321,10 +394,14 @@ function Index() {
             </ul>
           )}
         </section>
+      ) : direct.isError ? (
+        <Echec message={direct.error.message} onReessayer={() => void direct.refetch()} />
       ) : (
         <section className="mt-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
           <MapPin className="mx-auto size-7 text-primary" aria-hidden="true" />
-          <h2 className="mt-3 font-display text-xl font-semibold text-foreground">Où allez-vous ?</h2>
+          <h2 className="mt-3 font-display text-xl font-semibold text-foreground">
+            Où allez-vous ?
+          </h2>
           <p className="mx-auto mt-2 max-w-xs text-base text-muted-foreground">
             Indiquez votre départ et votre arrivée pour voir quelles adresses rallongent le moins
             votre marche.
@@ -334,11 +411,45 @@ function Index() {
           </Button>
         </section>
       )}
+
+      <footer className="mt-auto pt-10 text-center text-sm text-muted-foreground">
+        Adresses et itinéraires :{" "}
+        <a href="https://www.geoapify.com/" className="underline underline-offset-4">
+          Powered by Geoapify
+        </a>
+        , ©{" "}
+        <a href="https://www.openstreetmap.org/copyright" className="underline underline-offset-4">
+          OpenStreetMap contributors
+        </a>
+      </footer>
     </main>
   );
 }
 
-function CarteLieu({ lieu, choisi, onClick }: { lieu: Lieu; choisi: boolean; onClick: () => void }) {
+function Echec({ message, onReessayer }: { message: string; onReessayer: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="mt-6 rounded-2xl border border-dashed border-border px-6 py-10 text-center"
+    >
+      <p className="font-medium text-foreground">Les temps de marche n'ont pas pu être calculés</p>
+      <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+      <Button variant="outline" onClick={onReessayer} className="mt-5 h-11 rounded-xl px-5 text-sm">
+        Réessayer
+      </Button>
+    </div>
+  );
+}
+
+function CarteLieu({
+  lieu,
+  choisi,
+  onClick,
+}: {
+  lieu: Lieu;
+  choisi: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -346,7 +457,9 @@ function CarteLieu({ lieu, choisi, onClick }: { lieu: Lieu; choisi: boolean; onC
       onClick={onClick}
       className={cn(
         "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        choisi ? "border-primary bg-accent ring-1 ring-primary" : "border-border hover:bg-accent/50",
+        choisi
+          ? "border-primary bg-accent ring-1 ring-primary"
+          : "border-border hover:bg-accent/50",
       )}
     >
       <span className="min-w-0">
@@ -370,11 +483,9 @@ function CarteLieu({ lieu, choisi, onClick }: { lieu: Lieu; choisi: boolean; onC
             choisi ? "text-primary" : "text-foreground",
           )}
         >
-          ≈ +{lieu.detourMin} min
+          +{lieu.detourMin} min
         </span>
-        <span className="block text-sm text-muted-foreground">
-          {TRAJET.dureeMin + lieu.detourMin} min au total
-        </span>
+        <span className="block text-sm text-muted-foreground">{lieu.totalMin} min au total</span>
       </span>
     </button>
   );

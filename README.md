@@ -47,7 +47,7 @@ Ce dépôt est aussi un portfolio de la démarche. Les documents sont ajoutés a
 | 1. Données | Export de mes adresses Mapstr et examen de son contenu | Export dans `data/` (non publié) | Terminé |
 | 2. Prototype Lovable | Maquette interactive avec de fausses données | Prototype Lovable | Terminé |
 | 3. Rapatriement | Récupération du prototype dans ce dépôt | Code dans `src/` | Terminé |
-| 4. Construction | Développement du vrai produit avec Claude Code, un morceau à la fois | Code dans `src/` | À venir |
+| 4. Construction | Développement du vrai produit avec Claude Code, un morceau à la fois | Code dans `src/` | En cours |
 | 5. Usage et bilan | Usage réel, résultats, rétrospective | `docs/results.md`, `docs/retro.md` | À venir |
 
 ## Structure du dépôt
@@ -65,12 +65,17 @@ simple-detour/
 - **Interface** : React, TypeScript, TanStack Start, Tailwind CSS
 - **Carte** : Leaflet et OpenStreetMap
 - **Outils** : Vite, Vitest, npm
-
-L'API d'itinéraires à pied reste à choisir, en fonction des offres gratuites et de leurs conditions d'utilisation.
+- **Adresses, temps de marche et chemins** : Geoapify (offre gratuite)
 
 ## Lancer le projet
 
-Il faut [Node.js](https://nodejs.org) et npm.
+Il faut [Node.js](https://nodejs.org), npm et une clé gratuite [Geoapify](https://www.geoapify.com), à écrire dans un fichier `.env` à la racine (jamais publié) :
+
+```
+GEOAPIFY_API_KEY=votre_cle
+```
+
+Ensuite :
 
 ```sh
 npm install
@@ -79,7 +84,7 @@ npm run dev
 
 Puis ouvrir http://localhost:8080. Pour lancer les tests : `npm test`.
 
-L'application lit mes adresses dans `data/mapstr.geojson`, un fichier personnel absent du dépôt. Sans lui, elle affiche huit lieux inventés. Pour l'instant, un seul trajet est disponible et les détours sont estimés à vol d'oiseau. Le calcul des vrais temps de marche arrive à l'étape 4.
+L'application lit mes adresses dans `data/mapstr.geojson`, un fichier personnel absent du dépôt. Sans lui, elle affiche huit lieux inventés. Le départ et l'arrivée peuvent être n'importe quelle adresse en Europe. Les temps de marche et les chemins sont réels : ils sont calculés pour les 40 lieux les plus proches du trajet, ou les 40 plus proches avec les tags choisis.
 
 ## Auteur
 

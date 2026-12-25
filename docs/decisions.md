@@ -37,3 +37,9 @@ Chaque décision est notée au même format : décision, options écartées, pou
 - **Décision** : afficher sur une carte le chemin du lieu choisi.
 - **Options écartées** : une liste seule.
 - **Pourquoi** : voir le détour aide à choisir.
+
+## 25/12/2026 : utiliser Geoapify pour les adresses et les temps de marche
+
+- **Décision** : utiliser l'offre gratuite de Geoapify pour la recherche d'adresses, les temps de marche et les chemins.
+- **Options écartées** : IGN Géoplateforme (limité à la France), OpenRouteService (gardé en solution de secours), serveurs publics Photon, Nominatim et Valhalla (usage restreint ou conditions non vérifiées).
+- **Pourquoi** : un seul service pour tout, l'Europe entière couverte, un quota gratuit suffisant pour un usage personnel.

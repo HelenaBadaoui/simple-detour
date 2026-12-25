@@ -7,7 +7,7 @@ export type Repere = { nom: string; position: Point };
 type Props = {
   depart: Repere | null;
   arrivee: Repere | null;
-  /** Tracé à afficher : le trajet direct, ou celui qui passe par `etape`. */
+  /** Tracé à afficher : le trajet direct, ou celui qui passe par `etape`. Null : pas encore reçu. */
   trace: Point[] | null;
   etape: Repere | null;
 };
@@ -51,19 +51,29 @@ export default function CarteTrajet({ depart, arrivee, trace, etape }: Props) {
     const groupe = calque.current;
     if (!map || !groupe) return;
     groupe.clearLayers();
-    if (!depart || !arrivee || !trace) return;
+    if (!depart || !arrivee) return;
 
-    const ligne = L.polyline(trace, {
-      className: etape ? "trace-detour" : "trace-direct",
-      weight: etape ? 6 : 5,
-      opacity: 0.9,
-      lineCap: "round",
-      lineJoin: "round",
-      interactive: false,
+    if (trace) {
+      L.polyline(trace, {
+        className: etape ? "trace-detour" : "trace-direct",
+        weight: etape ? 6 : 5,
+        opacity: 0.9,
+        lineCap: "round",
+        lineJoin: "round",
+        interactive: false,
+      }).addTo(groupe);
+    }
+
+    L.marker(depart.position, {
+      icon: icone("A", "", 28),
+      title: depart.nom,
+      keyboard: false,
     }).addTo(groupe);
-
-    L.marker(depart.position, { icon: icone("A", "", 28), title: depart.nom, keyboard: false }).addTo(groupe);
-    L.marker(arrivee.position, { icon: icone("B", "", 28), title: arrivee.nom, keyboard: false }).addTo(groupe);
+    L.marker(arrivee.position, {
+      icon: icone("B", "", 28),
+      title: arrivee.nom,
+      keyboard: false,
+    }).addTo(groupe);
     if (etape) {
       L.marker(etape.position, {
         icon: icone("", "repere-lieu", 36),
@@ -74,8 +84,14 @@ export default function CarteTrajet({ depart, arrivee, trace, etape }: Props) {
     }
 
     map.invalidateSize();
-    map.fitBounds(ligne.getBounds(), { paddingTopLeft: [32, 64], paddingBottomRight: [32, 32] });
+    const visibles = [depart.position, arrivee.position, ...(etape ? [etape.position] : [])];
+    map.fitBounds(L.latLngBounds([...visibles, ...(trace ?? [])]), {
+      paddingTopLeft: [32, 64],
+      paddingBottomRight: [32, 32],
+    });
   }, [depart, arrivee, trace, etape]);
 
-  return <div ref={conteneur} className="size-full" role="application" aria-label="Carte du trajet" />;
+  return (
+    <div ref={conteneur} className="size-full" role="application" aria-label="Carte du trajet" />
+  );
 }

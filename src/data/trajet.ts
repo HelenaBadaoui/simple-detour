@@ -1,14 +1,6 @@
-// Données fictives du prototype : tout ce qui est affiché vient de ce fichier.
+// Données fictives : le trajet, et des lieux d'exemple utilisés quand data/mapstr.geojson est absent.
 
 export type Point = [latitude: number, longitude: number];
-
-export type TagId = "cafe" | "restaurant" | "boutique";
-
-export const TAGS: { id: TagId; nom: string }[] = [
-  { id: "cafe", nom: "Café" },
-  { id: "restaurant", nom: "Restaurant" },
-  { id: "boutique", nom: "Boutique" },
-];
 
 export type Adresse = { id: string; nom: string; precision: string };
 
@@ -45,8 +37,8 @@ export const TRAJET = {
 export type Lieu = {
   id: string;
   nom: string;
-  quartier: string;
-  tags: TagId[];
+  adresse: string;
+  tags: string[];
   position: Point;
   /** Minutes ajoutées au trajet direct. */
   detourMin: number;
@@ -63,8 +55,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "atelier-pivoine",
     nom: "Atelier Pivoine",
-    quartier: "Arts-et-Métiers",
-    tags: ["boutique"],
+    adresse: "Arts-et-Métiers",
+    tags: ["Boutique"],
     position: [48.8627, 2.352],
     detourMin: 5,
     trace: tracePar(1, [[48.8636, 2.3556], [48.8627, 2.352], [48.86, 2.3518]], 3),
@@ -72,8 +64,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "cafe-lumen",
     nom: "Café Lumen",
-    quartier: "Haut-Marais",
-    tags: ["cafe"],
+    adresse: "Haut-Marais",
+    tags: ["Café"],
     position: [48.8618, 2.3584],
     detourMin: 1,
     trace: tracePar(1, [[48.8618, 2.3584]], 2),
@@ -81,8 +73,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "table-anselme",
     nom: "La Table d'Anselme",
-    quartier: "Saint-Germain-des-Prés",
-    tags: ["restaurant"],
+    adresse: "Saint-Germain-des-Prés",
+    tags: ["Restaurant"],
     position: [48.8535, 2.334],
     detourMin: 12,
     trace: tracePar(5, [[48.8537, 2.339], [48.8535, 2.334], [48.8502, 2.3352]], 8),
@@ -90,8 +82,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "heures-lentes",
     nom: "Les Heures Lentes",
-    quartier: "Saint-Merri",
-    tags: ["boutique", "cafe"],
+    adresse: "Saint-Merri",
+    tags: ["Boutique", "Café"],
     position: [48.8586, 2.3508],
     detourMin: 2,
     trace: tracePar(2, [[48.8586, 2.3508]], 4),
@@ -99,8 +91,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "maison-celadon",
     nom: "Maison Céladon",
-    quartier: "Montorgueil",
-    tags: ["boutique"],
+    adresse: "Montorgueil",
+    tags: ["Boutique"],
     position: [48.8643, 2.3466],
     detourMin: 15,
     trace: tracePar(
@@ -112,8 +104,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "chez-odile",
     nom: "Chez Odile",
-    quartier: "Marais",
-    tags: ["restaurant"],
+    adresse: "Marais",
+    tags: ["Restaurant"],
     position: [48.8594, 2.3612],
     detourMin: 4,
     trace: tracePar(1, [[48.862, 2.3611], [48.8594, 2.3612], [48.8578, 2.357]], 3),
@@ -121,8 +113,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "torrefaction-maubert",
     nom: "Torréfaction Maubert",
-    quartier: "Maubert",
-    tags: ["cafe", "boutique"],
+    adresse: "Maubert",
+    tags: ["Café", "Boutique"],
     position: [48.8497, 2.3487],
     detourMin: 9,
     trace: tracePar(4, [[48.8527, 2.3492], [48.8497, 2.3487], [48.8483, 2.3445]], 7),
@@ -130,8 +122,8 @@ export const LIEUX: Lieu[] = [
   {
     id: "comptoir-des-quais",
     nom: "Le Comptoir des Quais",
-    quartier: "Île Saint-Louis",
-    tags: ["restaurant", "cafe"],
+    adresse: "Île Saint-Louis",
+    tags: ["Restaurant", "Café"],
     position: [48.8522, 2.3562],
     detourMin: 7,
     trace: tracePar(3, [[48.8546, 2.3553], [48.8522, 2.3562], [48.851, 2.3498]], 6),

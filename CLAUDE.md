@@ -8,7 +8,7 @@ Présentation complète, étapes et statuts : `README.md`.
 
 ## Périmètre V1
 
-- **Inclus** : trajet à pied, un seul utilisateur, un seul trajet, import d'un export Mapstr (CSV ou KML), classement par détour minimal.
+- **Inclus** : trajet à pied, un seul utilisateur, un seul trajet, import d'un export Mapstr (GeoJSON, lieux en Europe), classement par détour minimal.
 - **Écarté** : transport en commun, point de rencontre équitable, requête en langage naturel, explication du choix d'un lieu.
 
 Les décisions et leurs raisons sont dans `docs/decisions.md`. Ne pas élargir le périmètre sans une nouvelle décision notée dans ce fichier.
@@ -31,14 +31,18 @@ React et TypeScript, TanStack Start, Vite, Tailwind, Leaflet avec OpenStreetMap.
 
 - `src/routes/index.tsx` : l'écran unique (formulaire, filtres, liste).
 - `src/components/` : `CarteTrajet.tsx` (carte), `ChampAdresse.tsx` (champs d'adresse), `ui/` (composants génériques).
-- `src/data/trajet.ts` : toutes les données, fictives pour l'instant.
-- `src/lib/detours.ts` : tri, filtres et recherche.
+- `src/data/trajet.ts` : le trajet fictif, et des lieux d'exemple utilisés si l'export est absent.
+- `src/lib/lieux-mapstr.ts` : lecture de l'export et tri des lieux en Europe.
+- `src/lib/charger-lieux.ts` : lecture du fichier sur le disque, côté serveur.
+- `src/lib/detours.ts` : tri, filtres, recherche et estimation des détours à vol d'oiseau (provisoire).
 - `src/test/` : tests.
-- `data/` : export Mapstr personnel, jamais publié.
+- `data/mapstr.geojson` : export Mapstr personnel, jamais publié.
 
 ## Règles du code
 
 - Garder toutes les données d'exemple dans `src/data/trajet.ts`, jamais dans les composants, pour pouvoir les remplacer à un seul endroit.
+- Ne jamais importer `data/mapstr.geojson` dans le code : le lire seulement par `charger-lieux.ts`, sinon il serait publié avec l'application. Ne pas charger les commentaires.
+- Filtres : un lieu doit porter tous les tags cochés, même si la liste devient vide.
 - Garder le tri, les filtres et la recherche dans `src/lib/detours.ts`, couverts par `src/test/detours.test.ts`.
 - N'importer Leaflet que dans `src/components/CarteTrajet.tsx`, chargé avec `React.lazy` dans `<ClientOnly>` : Leaflet ne fonctionne que dans le navigateur.
 - Garder les filtres et le lieu choisi dans l'adresse de la page (paramètres `tags` et `lieu`), pas dans l'état d'un composant.

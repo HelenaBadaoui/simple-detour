@@ -7,8 +7,15 @@ import { ChampAdresse } from "@/components/ChampAdresse";
 import type { Repere } from "@/components/CarteTrajet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ADRESSES, LIEUX, TAGS, TRAJET, type Adresse, type Lieu, type TagId } from "@/data/trajet";
-import { lieuxPourFiltre, lireTags, resoudreRecherche } from "@/lib/detours";
+import { ADRESSES, LIEUX, TRAJET, type Adresse, type Lieu } from "@/data/trajet";
+import { chargerLieux } from "@/lib/charger-lieux";
+import {
+  estimerDetours,
+  lieuxPourFiltre,
+  lireTags,
+  listerTags,
+  resoudreRecherche,
+} from "@/lib/detours";
 import { cn } from "@/lib/utils";
 
 const CarteTrajet = lazy(() => import("@/components/CarteTrajet"));
@@ -21,6 +28,8 @@ export const Route = createFileRoute("/")({
     tags: z.string().optional(),
     lieu: z.string().optional(),
   }),
+  loader: () => chargerLieux(),
+  staleTime: Infinity,
   head: () => ({
     meta: [
       { title: "Simple Detour — le plus petit détour sur votre chemin" },
@@ -38,6 +47,9 @@ type Trajet = { depart: Adresse; arrivee: Adresse; inverse: boolean };
 
 const TEMPS_DE_CHARGEMENT = 900;
 
+/** Nombre de tags affichés avant « Tous les tags ». */
+const TAGS_VISIBLES = 10;
+
 function nomDe(id: string): string {
   return ADRESSES.find((adresse) => adresse.id === id)?.nom ?? "";
 }
@@ -45,12 +57,14 @@ function nomDe(id: string): string {
 function Index() {
   const { tags: tagsParam, lieu: lieuParam } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const enregistres = Route.useLoaderData();
 
   const [depart, setDepart] = useState("");
   const [arrivee, setArrivee] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
   const [trajet, setTrajet] = useState<Trajet | null>(null);
+  const [tousLesTags, setTousLesTags] = useState(false);
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -60,8 +74,13 @@ function Index() {
     [],
   );
 
-  const tags = useMemo(() => lireTags(tagsParam), [tagsParam]);
-  const lieux = useMemo(() => lieuxPourFiltre(LIEUX, tags), [tags]);
+  const enChemin = useMemo(() => (enregistres ? estimerDetours(enregistres) : LIEUX), [enregistres]);
+  const tagsConnus = useMemo(() => listerTags(enregistres ?? LIEUX), [enregistres]);
+  const tags = useMemo(() => lireTags(tagsParam, tagsConnus), [tagsParam, tagsConnus]);
+  const lieux = useMemo(() => lieuxPourFiltre(enChemin, tags), [enChemin, tags]);
+  const tagsAffiches = tagsConnus.filter(
+    (tag, index) => tousLesTags || index < TAGS_VISIBLES || tags.includes(tag),
+  );
   const resultat = trajet && !chargement ? trajet : null;
   const selection = resultat ? lieux.find((lieu) => lieu.id === lieuParam) : undefined;
 
@@ -74,9 +93,9 @@ function Index() {
     });
   }
 
-  function basculerTag(id: TagId) {
+  function basculerTag(id: string) {
     const suivants = tags.includes(id) ? tags.filter((tag) => tag !== id) : [...tags, id];
-    const encoreVisible = lieuxPourFiltre(LIEUX, suivants).some((lieu) => lieu.id === lieuParam);
+    const encoreVisible = lieuxPourFiltre(enChemin, suivants).some((lieu) => lieu.id === lieuParam);
     void navigate({
       to: ".",
       search: (prev) => ({
@@ -197,7 +216,7 @@ function Index() {
                 <>
                   <p className="flex items-baseline gap-2">
                     <span className="font-display text-xl font-semibold text-primary">
-                      +{selection.detourMin} min
+                      ≈ +{selection.detourMin} min
                     </span>
                     <span className="text-sm font-medium text-foreground">
                       {TRAJET.dureeMin + selection.detourMin} min au total
@@ -249,14 +268,14 @@ function Index() {
           </div>
 
           <div role="group" aria-label="Filtrer par tag" className="mt-4 flex flex-wrap gap-2">
-            {TAGS.map((tag) => {
-              const actif = tags.includes(tag.id);
+            {tagsAffiches.map((tag) => {
+              const actif = tags.includes(tag);
               return (
                 <button
-                  key={tag.id}
+                  key={tag}
                   type="button"
                   aria-pressed={actif}
-                  onClick={() => basculerTag(tag.id)}
+                  onClick={() => basculerTag(tag)}
                   className={cn(
                     "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                     actif
@@ -265,10 +284,20 @@ function Index() {
                   )}
                 >
                   {actif && <Check className="size-4" aria-hidden="true" />}
-                  {tag.nom}
+                  {tag}
                 </button>
               );
             })}
+            {tagsConnus.length > TAGS_VISIBLES && (
+              <button
+                type="button"
+                aria-expanded={tousLesTags}
+                onClick={() => setTousLesTags(!tousLesTags)}
+                className="inline-flex h-10 cursor-pointer items-center rounded-full px-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {tousLesTags ? "Moins de tags" : `Tous les tags (${tagsConnus.length})`}
+              </button>
+            )}
           </div>
 
           {lieux.length === 0 ? (
@@ -322,14 +351,14 @@ function CarteLieu({ lieu, choisi, onClick }: { lieu: Lieu; choisi: boolean; onC
     >
       <span className="min-w-0">
         <span className="block truncate text-lg font-semibold text-foreground">{lieu.nom}</span>
-        <span className="block truncate text-sm text-muted-foreground">{lieu.quartier}</span>
+        <span className="block truncate text-sm text-muted-foreground">{lieu.adresse}</span>
         <span className="mt-2.5 flex flex-wrap gap-1.5">
           {lieu.tags.map((id) => (
             <span
               key={id}
               className="rounded-full bg-secondary px-2.5 py-0.5 text-sm text-secondary-foreground"
             >
-              {TAGS.find((tag) => tag.id === id)?.nom}
+              {id}
             </span>
           ))}
         </span>
@@ -341,7 +370,7 @@ function CarteLieu({ lieu, choisi, onClick }: { lieu: Lieu; choisi: boolean; onC
             choisi ? "text-primary" : "text-foreground",
           )}
         >
-          +{lieu.detourMin} min
+          ≈ +{lieu.detourMin} min
         </span>
         <span className="block text-sm text-muted-foreground">
           {TRAJET.dureeMin + lieu.detourMin} min au total

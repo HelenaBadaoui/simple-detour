@@ -14,7 +14,7 @@ J'ai beaucoup d'adresses sauvegardées sur [Mapstr](https://mapstr.com), avec de
 
 À partir d'un point de départ A et d'un point d'arrivée B, Simple Detour :
 
-1. charge mes adresses Mapstr (export CSV ou KML) ;
+1. charge mes adresses Mapstr (export GeoJSON) ;
 2. retient les lieux situés près du trajet ;
 3. calcule, pour chacun, le temps de marche A → C → B ;
 4. classe les lieux par détour, du plus court au plus long, avec le temps ajouté pour chacun.
@@ -34,7 +34,7 @@ Ces éléments sont écartés de la V1 par choix de priorisation, pas par oubli 
 
 ## À propos des données Mapstr
 
-Je n'ai trouvé aucune API publique chez Mapstr. Le projet repose donc sur l'import d'un export de mes adresses (CSV ou KML), ce qui n'implique pas de synchronisation automatique.
+Je n'ai trouvé aucune API publique chez Mapstr. Le projet repose donc sur l'import d'un export de mes adresses (GeoJSON), ce qui n'implique pas de synchronisation automatique.
 
 Simple Detour est un projet indépendant, non affilié à Mapstr.
 
@@ -44,7 +44,7 @@ Ce dépôt est aussi un portfolio de la démarche. Les documents sont ajoutés a
 
 | Étape | Contenu | Livrables | Statut |
 |---|---|---|---|
-| 1. Données | Export de mes adresses Mapstr et examen de son contenu | Export dans `data/` (non publié) | À venir |
+| 1. Données | Export de mes adresses Mapstr et examen de son contenu | Export dans `data/` (non publié) | Terminé |
 | 2. Prototype Lovable | Maquette interactive avec de fausses données | Prototype Lovable | Terminé |
 | 3. Rapatriement | Récupération du prototype dans ce dépôt | Code dans `src/` | Terminé |
 | 4. Construction | Développement du vrai produit avec Claude Code, un morceau à la fois | Code dans `src/` | À venir |
@@ -79,7 +79,7 @@ npm run dev
 
 Puis ouvrir http://localhost:8080. Pour lancer les tests : `npm test`.
 
-Pour l'instant, l'application affiche des données fictives : un seul trajet et huit lieux inventés. Le calcul réel des détours arrive à l'étape 4.
+L'application lit mes adresses dans `data/mapstr.geojson`, un fichier personnel absent du dépôt. Sans lui, elle affiche huit lieux inventés. Pour l'instant, un seul trajet est disponible et les détours sont estimés à vol d'oiseau. Le calcul des vrais temps de marche arrive à l'étape 4.
 
 ## Auteur
 

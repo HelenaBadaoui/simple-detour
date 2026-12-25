@@ -43,3 +43,9 @@ Chaque décision est notée au même format : décision, options écartées, pou
 - **Décision** : utiliser l'offre gratuite de Geoapify pour la recherche d'adresses, les temps de marche et les chemins.
 - **Options écartées** : IGN Géoplateforme (limité à la France), OpenRouteService (gardé en solution de secours), serveurs publics Photon, Nominatim et Valhalla (usage restreint ou conditions non vérifiées).
 - **Pourquoi** : un seul service pour tout, l'Europe entière couverte, un quota gratuit suffisant pour un usage personnel.
+
+## 25/12/2026 : mettre l'application en ligne sur Vercel, derrière un mot de passe
+
+- **Décision** : héberger l'application sur l'offre gratuite de Vercel, avec un mot de passe unique.
+- **Options écartées** : la garder sur mon ordinateur ; la laisser ouverte à tous.
+- **Pourquoi** : l'utiliser sur mon téléphone en marchant, gratuitement, sans exposer mes adresses ni mon quota Geoapify.

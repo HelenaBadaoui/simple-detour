@@ -1,5 +1,6 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
+import { controlerAcces } from "./lib/acces";
 import { renderErrorPage } from "./lib/error-page";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
@@ -17,6 +18,13 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Mot de passe exigé partout sauf pendant le développement sur l'ordinateur.
+const accesMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (import.meta.env.DEV) return next();
+  const refus = await controlerAcces(request, process.env["MOT_DE_PASSE"]);
+  return refus ?? next();
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -31,5 +39,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // user-managed Supabase project is connected, no middleware here sets Authorization, and the
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, accesMiddleware, csrfMiddleware],
 }));

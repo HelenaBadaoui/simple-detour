@@ -51,3 +51,18 @@ export function lireExportMapstr(contenu: unknown): LieuEnregistre[] {
     })
     .filter((lieu) => estEnEurope(lieu.position));
 }
+
+const lieuxPrepares = z.array(
+  z.object({
+    id: z.string(),
+    nom: z.string(),
+    adresse: z.string(),
+    tags: z.array(z.string()),
+    position: z.tuple([z.number(), z.number()]),
+  }),
+);
+
+/** Relit les lieux préparés par scripts/preparer-lieux.ts pour la mise en ligne. */
+export function lireLieuxPrepares(contenu: unknown): LieuEnregistre[] {
+  return lieuxPrepares.parse(contenu);
+}

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev --host localhost",
     "build": "vite build",
+    "preparer-lieux": "node scripts/preparer-lieux.ts",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",

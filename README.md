@@ -66,6 +66,7 @@ simple-detour/
 - **Carte** : Leaflet et OpenStreetMap
 - **Outils** : Vite, Vitest, npm
 - **Adresses, temps de marche et chemins** : Geoapify (offre gratuite)
+- **Hébergement** : Vercel (offre gratuite), accès protégé par mot de passe
 
 ## Lancer le projet
 
@@ -85,6 +86,16 @@ npm run dev
 Puis ouvrir http://localhost:8080. Pour lancer les tests : `npm test`.
 
 L'application lit mes adresses dans `data/mapstr.geojson`, un fichier personnel absent du dépôt. Sans lui, elle affiche huit lieux inventés. Le départ et l'arrivée peuvent être n'importe quelle adresse en Europe. Les temps de marche et les chemins sont réels : ils sont calculés pour les 40 lieux les plus proches du trajet, ou les 40 plus proches avec les tags choisis.
+
+## Mettre en ligne
+
+L'application est prévue pour Vercel. Trois variables d'environnement sont à régler, jamais publiées dans le dépôt :
+
+| Variable | Contenu |
+|---|---|
+| `GEOAPIFY_API_KEY` | La clé Geoapify |
+| `MOT_DE_PASSE` | Le mot de passe d'accès, 16 caractères minimum. Sans lui, l'application reste fermée. |
+| `LIEUX_MAPSTR` | Le contenu de `data/lieux-en-ligne.txt`, créé par `npm run preparer-lieux` |
 
 ## Auteur
 

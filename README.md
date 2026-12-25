@@ -34,7 +34,7 @@ Ces éléments sont écartés de la V1 par choix de priorisation, pas par oubli 
 
 ## À propos des données Mapstr
 
-Je n'ai trouvé aucune API publique chez Mapstr. Le projet repose donc sur l'import d'un export de mes adresses (CSV ou KML), ce qui implique pas de synchronisation automatique.
+Je n'ai trouvé aucune API publique chez Mapstr. Le projet repose donc sur l'import d'un export de mes adresses (CSV ou KML), ce qui n'implique pas de synchronisation automatique.
 
 Simple Detour est un projet indépendant, non affilié à Mapstr.
 
@@ -73,4 +73,4 @@ Pas encore disponible : le projet est en cours de construction. Cette section se
 ## Auteur
 
 Projet réalisé par moi-même dans le cadre de ma recherche de poste de Product Manager.
-[LinkedIn](https://www.linkedin.com/helena-badaoui)
+[LinkedIn](https://www.linkedin.com/in/helena-badaoui/)

@@ -1,0 +1,5 @@
+# Données personnelles (export Mapstr)
+data/
+
+# Clés et secrets
+.env

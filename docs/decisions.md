@@ -19,3 +19,9 @@ Chaque décision est notée au même format : décision, options écartées, pou
 - **Décision** : faire de Simple Detour un projet d'entraînement personnel.
 - **Options écartées** : interviewer des utilisateurs.
 - **Pourquoi** : pratiquer la démarche PM, pas valider un marché.
+
+## 25/12/2026 : prototyper tout de suite
+
+- **Décision** : prototyper tout de suite, avec une organisation en 5 étapes (données, prototype Lovable, rapatriement, construction, usage et bilan).
+- **Options écartées** : finir découverte et PRD avant de prototyper.
+- **Pourquoi** : apprendre plus vite en manipulant un écran.

@@ -40,17 +40,15 @@ Simple Detour est un projet indépendant, non affilié à Mapstr.
 
 ## Démarche produit
 
-Ce dépôt est aussi un portfolio de la démarche. Les documents sont ajoutés au fil des phases.
+Ce dépôt est aussi un portfolio de la démarche. Les documents sont ajoutés au fil des étapes.
 
-| Phase | Contenu | Livrables | Statut |
+| Étape | Contenu | Livrables | Statut |
 |---|---|---|---|
-| 0. Mise en place | Structure du dépôt et de la documentation | Dépôt, README | En cours |
-| 1. Découverte | Problème, journal de mes usages, analyse concurrentielle | `docs/problem.md`, `research/usage-journal.md`, `docs/competitors.md` | À venir |
-| 2. Définition | Cadrage, métriques, priorisation, choix d'API | `docs/PRD.md`, `docs/metrics.md`, `docs/roadmap.md`, `docs/decisions.md` | À venir |
-| 3. Prototypage | Maquette interactive avec Lovable | `docs/prototype/` | À venir |
-| 4. Construction | Développement avec Claude Code, par petites tranches | Code dans `src/` | À venir |
-| 5. Lancement et mesure | Usage réel, résultats, rétrospective | `docs/results.md`, `docs/retro.md` | À venir |
-| 6. Mise en valeur | README final, publications, récit d'entretien | | À venir |
+| 1. Données | Export de mes adresses Mapstr et examen de son contenu | Export dans `data/` (non publié) | À venir |
+| 2. Prototype Lovable | Maquette interactive avec de fausses données | Prototype Lovable | À venir |
+| 3. Rapatriement | Récupération du prototype dans ce dépôt | `docs/prototype/` | À venir |
+| 4. Construction | Développement du vrai produit avec Claude Code, un morceau à la fois | Code dans `src/` | À venir |
+| 5. Usage et bilan | Usage réel, résultats, rétrospective | `docs/results.md`, `docs/retro.md` | À venir |
 
 ## Structure du dépôt
 
@@ -64,11 +62,11 @@ simple-detour/
 
 ## Stack technique
 
-À définir en phase 2, en fonction des API d'itinéraires à pied disponibles gratuitement et de leurs conditions d'utilisation.
+À définir avant l'étape 4 (construction), en fonction des API d'itinéraires à pied disponibles gratuitement et de leurs conditions d'utilisation.
 
 ## Lancer le projet
 
-Pas encore disponible : le projet est en cours de construction. Cette section sera complétée au fil de la phase 4.
+Pas encore disponible : le projet est en cours de construction. Cette section sera complétée au fil de l'étape 4.
 
 ## Auteur
 

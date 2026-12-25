@@ -4,7 +4,7 @@
 
 Sur un trajet à pied de A à B, l'application classe mes adresses Mapstr selon le détour qu'elles ajoutent. C'est un projet d'entraînement personnel à la démarche Product Manager : l'utilisateur, c'est moi, et chaque choix est documenté.
 
-Présentation complète, phases et statuts : `README.md`.
+Présentation complète, étapes et statuts : `README.md`.
 
 ## Périmètre V1
 
@@ -17,4 +17,4 @@ Les décisions et leurs raisons sont dans `docs/decisions.md`. Ne pas élargir l
 
 - Rédiger la documentation en français.
 - Avancer par petites étapes : une à la fois, validée avant de passer à la suivante.
-- Ne pas écrire de code avant la phase 4 (Construction).
+- Lovable sert au prototype avec de fausses données ; le vrai produit se construit dans `src/`, un morceau à la fois.

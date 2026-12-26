@@ -8,6 +8,13 @@
 
 > **Projet d'entraînement.** L'utilisateur, c'est moi, et c'est assumé. L'objectif n'est pas de valider un marché mais de pratiquer la démarche produit et les outils d'IA, et de documenter chaque choix.
 
+<p>
+  <img src="docs/captures/trajet.png" width="300" alt="Trajet à pied de République au Jardin du Luxembourg : 55 minutes, avec les lieux en chemin sous la carte" />
+  <img src="docs/captures/lieu-choisi.png" width="300" alt="Café Lumen choisi : le chemin qui y passe s'affiche en couleur, avec 4 minutes de détour et 59 minutes au total" />
+</p>
+
+*Captures réalisées avec des lieux inventés. Les temps de marche et les chemins sont réels.*
+
 ## Le problème
 
 J'ai beaucoup d'adresses sauvegardées sur [Mapstr](https://mapstr.com), avec des tags. Quand je vais d'un point A à un point B, j'aimerais m'arrêter dans l'un de mes cafés (ou autres lieux), à condition que le détour reste minime. Aujourd'hui, je n'ai aucun moyen simple de savoir lesquels sont vraiment sur mon chemin.

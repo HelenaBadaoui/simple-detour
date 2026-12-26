@@ -2,6 +2,8 @@
 
 > Sur un trajet à pied de A à B, trouve parmi mes adresses Mapstr les lieux qui rallongent le moins mon chemin.
 
+**Application en ligne : [simple-detour.vercel.app](https://simple-detour.vercel.app)** (accès protégé par un code, car elle contient mes adresses personnelles)
+
 **Simple Detour** est un side project de Product Manager, construit de A à Z avec des outils d'IA (Claude, Lovable, Claude Code). Le but est double : résoudre un vrai besoin personnel et s'entraîner à la démarche produit complète, de la découverte du problème jusqu'à la mesure des résultats.
 
 > **Projet d'entraînement.** L'utilisateur, c'est moi, et c'est assumé. L'objectif n'est pas de valider un marché mais de pratiquer la démarche produit et les outils d'IA, et de documenter chaque choix.
@@ -89,7 +91,7 @@ L'application lit mes adresses dans `data/mapstr.geojson`, un fichier personnel 
 
 ## Mettre en ligne
 
-L'application est prévue pour Vercel. Trois variables d'environnement sont à régler, jamais publiées dans le dépôt :
+L'application est hébergée sur Vercel : [simple-detour.vercel.app](https://simple-detour.vercel.app). Trois variables d'environnement sont à régler, jamais publiées dans le dépôt :
 
 | Variable | Contenu |
 |---|---|
